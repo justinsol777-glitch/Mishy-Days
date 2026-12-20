@@ -43,8 +43,8 @@
     <section class="talk card" aria-labelledby="talkTitle">
       <h2 id="talkTitle" class="talk-title">Tell me what's happening</h2>
       <div class="mic-wrap">
-        <button class="mic" id="micBtn" aria-label="Tap to talk">
-          <span class="ring r1"></span><span class="ring r2"></span>
+        <button type="button" class="mic" id="micBtn" aria-label="Tap to talk">
+          <span class="ring r1" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
         </button>
         <p class="mic-label" id="micLabel">Tap to talk</p>
@@ -213,6 +213,7 @@
       <li>Tap the big <b>microphone</b> and say it, like “Tomorrow at 10am hair appointment”.</li>
       <li>Tap <b>Stop</b>. Check the card, fix anything by typing if you like.</li>
       <li>Tap <b>Save to Mishy Days</b>. Then tap <b>Google</b> or <b>Apple</b> to also put it on your phone calendar.</li>
+      <li>On iPhone, open Mishy Days in <b>Safari</b> for Tap to talk. Chrome, in-app browsers, and some Home Screen apps need the keyboard microphone instead.</li>
     </ol>
     <h3>Spreadsheets</h3>
     <ol>
@@ -236,7 +237,7 @@
     </ol>
     <h3>Google &amp; Apple Calendar</h3>
     <p>On any event tap <b>Google</b>: Google Calendar opens with the event filled in, just tap <b>Save</b>. Tap <b>Apple</b>: your iPhone shows the event, tap <b>Add</b>. Your phone then reminds you.</p>
-    <p>If the microphone doesn't work, allow microphone access when asked, or just type instead.</p>
+    <p>If the microphone doesn't work, allow microphone access when asked. On iPhone, open this page in Safari. You can also tap the text box and use the microphone key on your keyboard.</p>
     <button class="btn primary big" id="helpClose">Got it</button>
   </div>
 </div>
@@ -258,6 +259,7 @@
 <script src="./vendor/xlsx.full.min.js"></script>
 <script src="./spreadsheet.js"></script>
 <script src="./spreadsheet-ui.js"></script>
+<script src="./voice.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

@@ -285,66 +285,66 @@
   });
 
   // ---------- Voice input ----------
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, listening = false, finalText = '', wantStop = false;
   const langSel = $('langSel');
   try { langSel.value = localStorage.getItem(LANG_KEY) || 'en-ZA'; } catch (e) {}
-  langSel.addEventListener('change', () => { try { localStorage.setItem(LANG_KEY, langSel.value); } catch (e) {} });
+  const voiceEnv = window.MishyVoice ? MishyVoice.readEnvironment(window) : { hasSpeechRecognition: false };
+  const voiceLimited = window.MishyVoice ? MishyVoice.shouldOfferImmediateFallback(voiceEnv) : true;
 
-  function setListening(on){
-    listening = on;
-    $('micBtn').classList.toggle('listening', on);
-    $('micLabel').textContent = on ? 'Listening… speak now' : 'Tap to talk';
-    $('stopBtn').classList.toggle('hidden', !on);
-    $('micBtn').setAttribute('aria-label', on ? 'Stop listening' : 'Tap to talk');
-  }
   function voiceNote(msg){ const n = $('voiceNote'); n.textContent = msg; n.classList.toggle('hidden', !msg); }
-
-  function startListening(){
-    voiceNote('');
-    finalText = ''; wantStop = false;
-    rec = new SR();
-    rec.lang = langSel.value || 'en-ZA';
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-    rec.onstart = () => { setListening(true); $('transcript').textContent = 'Listening…'; $('transcript').classList.add('interim'); };
-    rec.onresult = (e) => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
-      }
-      $('transcript').textContent = (finalText + interim).trim() || 'Listening…';
-    };
-    rec.onerror = (e) => {
-      const err = e.error;
-      if (err === 'not-allowed' || err === 'service-not-allowed') voiceNote('Microphone access was blocked. Please allow the microphone for this site, or type your event below.');
-      else if (err === 'no-speech') voiceNote("I didn't hear anything. Tap the microphone and try again.");
-      else if (err === 'language-not-supported' && rec.lang !== 'en-GB') { langSel.value = 'en-GB'; voiceNote('Switching voice language to English (UK). Tap the microphone again.'); }
-      else if (err !== 'aborted') voiceNote('Voice had a problem (' + err + '). You can type your event below.');
-    };
-    rec.onend = () => {
-      setListening(false);
-      $('transcript').classList.remove('interim');
-      const text = (finalText || ($('transcript').textContent !== 'Listening…' ? $('transcript').textContent : '')).trim();
-      if (text) { $('transcript').textContent = text; showConfirm(text); }
-      else if ($('transcript').textContent === 'Listening…') $('transcript').textContent = 'For example: “On the 26th is Boxing Day golf”';
-    };
-    try { rec.start(); } catch (e) { voiceNote('Could not start the microphone. Please type your event below.'); }
+  function setListening(on){
+    $('micBtn').classList.toggle('listening', on);
+    $('micLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk');
+    $('stopBtn').classList.toggle('hidden', !on);
+    $('micBtn').setAttribute('aria-label', on ? 'Stop listening' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk'));
   }
-  function stopListening(){ wantStop = true; if (rec) { try { rec.stop(); } catch (e) {} } }
+  function focusTypeBox(){
+    const input = $('typeInput');
+    try { input.focus({ preventScroll: false }); } catch (e) { try { input.focus(); } catch (e2) {} }
+  }
 
-  if (!SR) {
-    $('micLabel').textContent = 'Voice not available here';
-    $('micBtn').addEventListener('click', () => {
-      const isiOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      voiceNote(isiOS ? 'Voice typing needs Safari on an updated iPhone, or you can use the keyboard microphone. You can also type below.' : 'This browser does not support voice. Please use Chrome, or type below. On your keyboard you can also tap the microphone key.');
-      $('typeInput').focus();
-    });
-  } else {
-    $('micBtn').addEventListener('click', () => { if (listening) stopListening(); else startListening(); });
-    $('stopBtn').addEventListener('click', stopListening);
+  const voice = window.MishyVoice ? MishyVoice.createController({
+    SpeechRecognition: voiceEnv.SpeechRecognition || window.SpeechRecognition || window.webkitSpeechRecognition || null,
+    env: voiceEnv,
+    getLang: () => langSel.value || 'en-ZA',
+    onState: (state) => setListening(state.listening),
+    onTranscript: (info) => {
+      $('transcript').textContent = info.text;
+      $('transcript').classList.toggle('interim', Boolean(info.interim));
+    },
+    onFinal: (text) => { if (text) showConfirm(text); },
+    onNote: (msg) => voiceNote(msg || ''),
+    onNeedKeyboard: () => focusTypeBox(),
+    onLangFallback: (info) => {
+      if (info && info.to) {
+        const option = Array.prototype.find.call(langSel.options, (o) => o.value === info.to);
+        if (option) langSel.value = info.to;
+      }
+    }
+  }) : null;
+
+  langSel.addEventListener('change', () => {
+    try { localStorage.setItem(LANG_KEY, langSel.value); } catch (e) {}
+    if (voice) voice.setPreferredLang(langSel.value);
+  });
+
+  function onMicTap(){
+    if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (err) {} }
+    if (!voice) {
+      voiceNote(window.MishyVoice ? MishyVoice.keyboardHint(voiceEnv) : 'This browser doesn’t support Tap to talk. Please type below, or use the microphone key on your keyboard.');
+      focusTypeBox();
+      return;
+    }
+    voice.handleTap();
+  }
+  $('micBtn').addEventListener('click', onMicTap);
+  $('micLabel').addEventListener('click', onMicTap);
+  $('stopBtn').addEventListener('click', () => { if (voice) voice.stop(); });
+
+  if (voiceLimited) {
+    setListening(false);
+    voiceNote(MishyVoice.keyboardHint(voiceEnv));
+  } else if (voiceEnv.isIOS && voiceEnv.isStandalone) {
+    voiceNote('If Tap to talk does nothing in the Home Screen app, open Mishy Days in Safari or use the keyboard microphone.');
   }
 
   // ---------- Help ----------
