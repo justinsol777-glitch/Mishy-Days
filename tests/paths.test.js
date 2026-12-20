@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const FILES = ['index.html', 'manifest.json', 'sw.js', 'app.js', 'calendar.js', 'styles.css', 'parser.js', 'spreadsheet.js', 'spreadsheet-ui.js'];
+const FILES = ['index.html', 'manifest.json', 'sw.js', 'app.js', 'voice.js', 'calendar.js', 'styles.css', 'parser.js', 'spreadsheet.js', 'spreadsheet-ui.js'];
 
 function read(name) {
   return fs.readFileSync(path.join(ROOT, name), 'utf8');
@@ -22,6 +22,7 @@ describe('GitHub Pages subpath safety', () => {
     assert.match(html, /src="\.\/vendor\/xlsx\.full\.min\.js"/);
     assert.match(html, /src="\.\/spreadsheet\.js"/);
     assert.match(html, /src="\.\/spreadsheet-ui\.js"/);
+    assert.match(html, /src="\.\/voice\.js"/);
     assert.match(html, /src="\.\/app\.js"/);
     assert.match(html, /Spreadsheets/);
     assert.match(html, /theme-color" content="#F6D0DC"/);
@@ -39,16 +40,17 @@ describe('GitHub Pages subpath safety', () => {
     assert.match(sw, /'\.\/index\.html'/);
     assert.match(sw, /'\.\/icon-maskable-512\.png'/);
     assert.match(sw, /'\.\/spreadsheet\.js'/);
+    assert.match(sw, /'\.\/voice\.js'/);
     assert.match(sw, /'\.\/vendor\/xlsx\.full\.min\.js'/);
-    assert.match(sw, /mishy-days-v4/);
-    assert.doesNotMatch(sw, /['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|spreadsheet\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/);
+    assert.match(sw, /mishy-days-v5/);
+    assert.doesNotMatch(sw, /['"]\/(?:index\.html|styles\.css|app\.js|voice\.js|parser\.js|calendar\.js|spreadsheet\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/);
 
     const app = read('app.js');
     assert.match(app, /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/' \}\)/);
   });
 
   it('does not use root-absolute asset paths in audited source files', () => {
-    const banned = /(?:href|src)\s*=\s*['"]\/(?!\/)|register\(\s*['"]\/(?!\/)|url\(\s*['"]?\/(?!\/)|['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|spreadsheet\.js|spreadsheet-ui\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/;
+    const banned = /(?:href|src)\s*=\s*['"]\/(?!\/)|register\(\s*['"]\/(?!\/)|url\(\s*['"]?\/(?!\/)|['"]\/(?:index\.html|styles\.css|app\.js|voice\.js|parser\.js|calendar\.js|spreadsheet\.js|spreadsheet-ui\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/;
     for (const file of FILES) {
       const text = read(file);
       assert.equal(banned.test(text), false, file + ' contains a root-absolute asset path');
