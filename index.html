@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mishy Days</title>
+<meta name="description" content="Mishy Days - a voice-first calendar. Just talk, and it goes on your calendar.">
+<meta name="theme-color" content="#5B1848">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mishy Days">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">Mishy Days</div>
+      <button class="icon-btn" id="helpBtn" aria-label="Help">?</button>
+    </div>
+    <p class="greeting" id="greeting">Hi, Mishy</p>
+    <h1 class="today-date" id="todayDate">Sunday,<br>Dec. 20</h1>
+  </header>
+
+  <!-- Voice + typing -->
+  <section class="talk card" aria-labelledby="talkTitle">
+    <h2 id="talkTitle" class="talk-title">Tell me what's happening</h2>
+    <div class="mic-wrap">
+      <button class="mic" id="micBtn" aria-label="Tap to talk">
+        <span class="ring r1"></span><span class="ring r2"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <p class="mic-label" id="micLabel">Tap to talk</p>
+    </div>
+    <div class="transcript" id="transcript" aria-live="polite">For example: “On the 26th is Boxing Day golf”</div>
+    <button class="btn stop hidden" id="stopBtn">■ Stop</button>
+
+    <div class="or"><span>or type it here</span></div>
+    <form class="type-row" id="typeForm" autocomplete="off">
+      <label class="sr-only" for="typeInput">Type an event</label>
+      <input id="typeInput" type="text" placeholder="e.g. Tomorrow at 10am hair appointment" enterkeyhint="done">
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <div class="lang-row">
+      <label for="langSel">Voice language</label>
+      <select id="langSel">
+        <option value="en-ZA">English (South Africa)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="en-US">English (US)</option>
+        <option value="af-ZA">Afrikaans</option>
+      </select>
+    </div>
+    <p class="voice-note hidden" id="voiceNote"></p>
+  </section>
+
+  <!-- Confirm -->
+  <section class="confirm card hidden" id="confirmCard" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Is this right?</h2>
+    <p class="heard" id="heardText"></p>
+    <label class="field"><span>What</span><input id="cTitle" type="text"></label>
+    <label class="field"><span>Date</span><input id="cDate" type="date"></label>
+    <div class="toggle-row">
+      <span>All day</span>
+      <button type="button" class="switch" id="cAllDay" role="switch" aria-checked="true"><span></span></button>
+    </div>
+    <div class="time-row" id="timeRow">
+      <label class="field"><span>Starts</span><input id="cStart" type="time"></label>
+      <label class="field"><span>Ends</span><input id="cEnd" type="time"></label>
+    </div>
+    <label class="field"><span>Remind me</span>
+      <select id="cReminder">
+        <option value="0">At the time</option>
+        <option value="15">15 minutes before</option>
+        <option value="30" selected>30 minutes before</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+        <option value="-1">No reminder</option>
+      </select>
+    </label>
+    <button class="btn primary big" id="saveBtn">✓ Save to Mishy Days</button>
+    <button class="btn ghost" id="cancelBtn">Cancel</button>
+  </section>
+
+  <!-- Saved confirmation with sync -->
+  <section class="saved card hidden" id="savedCard" aria-live="polite">
+    <h2>Saved! 💜</h2>
+    <p id="savedText" class="saved-text"></p>
+    <p class="sync-hint">Also put it on your phone calendar so you get a notification:</p>
+    <div class="sync-row" id="savedSync"></div>
+    <button class="btn ghost" id="savedDone">Done</button>
+  </section>
+
+  <!-- Views -->
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" class="tab active" data-view="today" aria-selected="true">Today</button>
+    <button role="tab" class="tab" data-view="week" aria-selected="false">Weekly Plan</button>
+    <button role="tab" class="tab" data-view="upcoming" aria-selected="false">All Upcoming</button>
+  </nav>
+
+  <main>
+    <section id="view-today" class="view"></section>
+    <section id="view-week" class="view hidden"></section>
+    <section id="view-upcoming" class="view hidden"></section>
+  </main>
+
+  <div class="bottom-actions">
+    <button class="btn read" id="readBtn">🔊 Read my day aloud</button>
+    <button class="btn ghost" id="exportAllBtn">📲 Export all to Apple Calendar (.ics)</button>
+  </div>
+  <p class="foot">Mishy Days · made with love by Justin</p>
+</div>
+
+<!-- Edit modal -->
+<div class="modal hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-card card">
+    <h2 id="editTitle">Edit event</h2>
+    <label class="field"><span>What</span><input id="eTitle" type="text"></label>
+    <label class="field"><span>Date</span><input id="eDate" type="date"></label>
+    <div class="toggle-row"><span>All day</span><button type="button" class="switch" id="eAllDay" role="switch" aria-checked="true"><span></span></button></div>
+    <div class="time-row" id="eTimeRow">
+      <label class="field"><span>Starts</span><input id="eStart" type="time"></label>
+      <label class="field"><span>Ends</span><input id="eEnd" type="time"></label>
+    </div>
+    <label class="field"><span>Remind me</span>
+      <select id="eReminder">
+        <option value="0">At the time</option>
+        <option value="15">15 minutes before</option>
+        <option value="30">30 minutes before</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+        <option value="-1">No reminder</option>
+      </select>
+    </label>
+    <button class="btn primary big" id="eSave">Save changes</button>
+    <button class="btn danger" id="eDelete">Delete event</button>
+    <button class="btn ghost" id="eCancel">Close</button>
+  </div>
+</div>
+
+<!-- Help modal -->
+<div class="modal hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card card">
+    <h2 id="helpTitle">How to use Mishy Days</h2>
+    <h3>Adding something</h3>
+    <ol>
+      <li>Tap the big <b>microphone</b> and say it, like “Tomorrow at 10am hair appointment”.</li>
+      <li>Tap <b>Stop</b>. Check the card, fix anything by typing if you like.</li>
+      <li>Tap <b>Save to Mishy Days</b>. Then tap <b>Google</b> or <b>Apple</b> to also put it on your phone calendar.</li>
+    </ol>
+    <h3>Put Mishy Days on your Home Screen</h3>
+    <p><b>iPhone:</b></p>
+    <ol>
+      <li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (square with an arrow).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    </ol>
+    <p><b>Android:</b></p>
+    <ol>
+      <li>Open this page in <b>Chrome</b>.</li>
+      <li>Tap the <b>three dots</b> menu.</li>
+      <li>Tap <b>Add to Home screen</b> (or <b>Install app</b>).</li>
+    </ol>
+    <h3>Google &amp; Apple Calendar</h3>
+    <p>On any event tap <b>Google</b>: Google Calendar opens with the event filled in, just tap <b>Save</b>. Tap <b>Apple</b>: your iPhone shows the event, tap <b>Add</b>. Your phone then reminds you.</p>
+    <p>If the microphone doesn't work, allow microphone access when asked, or just type instead.</p>
+    <button class="btn primary big" id="helpClose">Got it</button>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="./parser.js"></script>
+<script src="./calendar.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

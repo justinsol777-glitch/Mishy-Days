@@ -1,0 +1,8 @@
+{
+  "name": "mishy-days",
+  "private": true,
+  "description": "Mishy Days — a warm, mobile-first voice-activated personal calendar PWA",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
