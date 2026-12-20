@@ -1,4 +1,4 @@
-const CACHE = 'mishy-days-v3';
+const CACHE = 'mishy-days-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,9 @@ const ASSETS = [
   './app.js',
   './parser.js',
   './calendar.js',
+  './spreadsheet.js',
+  './spreadsheet-ui.js',
+  './vendor/xlsx.full.min.js',
   './manifest.json',
   './apple-touch-icon.png',
   './icon-192.png',

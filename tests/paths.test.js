@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const FILES = ['index.html', 'manifest.json', 'sw.js', 'app.js', 'calendar.js', 'styles.css', 'parser.js'];
+const FILES = ['index.html', 'manifest.json', 'sw.js', 'app.js', 'calendar.js', 'styles.css', 'parser.js', 'spreadsheet.js', 'spreadsheet-ui.js'];
 
 function read(name) {
   return fs.readFileSync(path.join(ROOT, name), 'utf8');
@@ -19,7 +19,12 @@ describe('GitHub Pages subpath safety', () => {
     assert.match(html, /href="\.\/styles\.css"/);
     assert.match(html, /src="\.\/parser\.js"/);
     assert.match(html, /src="\.\/calendar\.js"/);
+    assert.match(html, /src="\.\/vendor\/xlsx\.full\.min\.js"/);
+    assert.match(html, /src="\.\/spreadsheet\.js"/);
+    assert.match(html, /src="\.\/spreadsheet-ui\.js"/);
     assert.match(html, /src="\.\/app\.js"/);
+    assert.match(html, /Spreadsheets/);
+    assert.match(html, /theme-color" content="#F6D0DC"/);
     assert.match(html, /href="\.\/apple-touch-icon\.png"/);
     assert.doesNotMatch(html, /(?:href|src)="\/(?!\/)/);
 
@@ -33,14 +38,17 @@ describe('GitHub Pages subpath safety', () => {
     const sw = read('sw.js');
     assert.match(sw, /'\.\/index\.html'/);
     assert.match(sw, /'\.\/icon-maskable-512\.png'/);
-    assert.doesNotMatch(sw, /['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|manifest\.json|sw\.js|icon-|apple-touch)/);
+    assert.match(sw, /'\.\/spreadsheet\.js'/);
+    assert.match(sw, /'\.\/vendor\/xlsx\.full\.min\.js'/);
+    assert.match(sw, /mishy-days-v4/);
+    assert.doesNotMatch(sw, /['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|spreadsheet\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/);
 
     const app = read('app.js');
     assert.match(app, /serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/' \}\)/);
   });
 
   it('does not use root-absolute asset paths in audited source files', () => {
-    const banned = /(?:href|src)\s*=\s*['"]\/(?!\/)|register\(\s*['"]\/(?!\/)|url\(\s*['"]?\/(?!\/)|['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|manifest\.json|sw\.js|icon-|apple-touch)/;
+    const banned = /(?:href|src)\s*=\s*['"]\/(?!\/)|register\(\s*['"]\/(?!\/)|url\(\s*['"]?\/(?!\/)|['"]\/(?:index\.html|styles\.css|app\.js|parser\.js|calendar\.js|spreadsheet\.js|spreadsheet-ui\.js|manifest\.json|sw\.js|icon-|apple-touch|vendor\/)/;
     for (const file of FILES) {
       const text = read(file);
       assert.equal(banned.test(text), false, file + ' contains a root-absolute asset path');
@@ -49,8 +57,17 @@ describe('GitHub Pages subpath safety', () => {
 
   it('ships the GitHub Pages helper files', () => {
     assert.equal(fs.existsSync(path.join(ROOT, '.nojekyll')), true);
-    for (const asset of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
+    for (const asset of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'vendor/xlsx.full.min.js', 'spreadsheet.js', 'spreadsheet-ui.js']) {
       assert.equal(fs.existsSync(path.join(ROOT, asset)), true, asset);
     }
+    const manifest = JSON.parse(read('manifest.json'));
+    assert.equal(manifest.theme_color, '#F6D0DC');
+    assert.equal(manifest.background_color, '#F8D5E2');
+  });
+
+  it('does not depend on a CDN for fonts or the Excel library', () => {
+    const html = read('index.html');
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|cdn\.sheetjs\.com|unpkg\.com|cdnjs\.cloudflare\.com/);
+    assert.match(html, /vendor\/xlsx\.full\.min\.js/);
   });
 });

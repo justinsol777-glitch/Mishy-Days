@@ -125,6 +125,20 @@
   }
   function renderAll(){ renderHeader(); renderToday(); renderWeek(); renderUpcoming(); }
 
+  // ---------- Main sections ----------
+  function showSection(name){
+    const sheets = name === 'sheets';
+    $('calendarSection').classList.toggle('hidden', sheets);
+    $('sheetsSection').classList.toggle('hidden', !sheets);
+    document.querySelectorAll('.section-tab').forEach(tab => {
+      const on = tab.dataset.section === name;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on);
+    });
+    if (sheets && window.MishySheetUI) window.MishySheetUI.renderAll();
+  }
+  document.querySelectorAll('.section-tab').forEach(tab => tab.addEventListener('click', () => showSection(tab.dataset.section)));
+
   // ---------- Tabs ----------
   document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
@@ -366,5 +380,5 @@
       });
     });
   }
-  window.MishyApp = { get events(){ return events; }, showConfirm };
+  window.MishyApp = { get events(){ return events; }, showConfirm, toast, showSection };
 })();

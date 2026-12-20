@@ -1,6 +1,6 @@
 # Mishy Days
 
-Mishy Days is a warm, mobile-first voice calendar for Mishy. Tap the microphone, say the plan, check the card, and save it. Events stay on the device, and each one can also be added to Google Calendar or Apple Calendar.
+Mishy Days is a warm, mobile-first voice calendar and spreadsheet helper for Mishy. Tap the microphone, say the plan, check the card, and save it. Events stay on the device, and each one can also be added to Google Calendar or Apple Calendar. The Spreadsheets section opens Excel and CSV files, starter templates, and a simple editor.
 
 **Live app:** [https://justinsol777-glitch.github.io/Mishy-Days/](https://justinsol777-glitch.github.io/Mishy-Days/)
 
@@ -11,9 +11,10 @@ Mishy Days is a warm, mobile-first voice calendar for Mishy. Tap the microphone,
 - Afrikaans phrases such as “môre om 10 haar afspraak”, “komende Woensdag om 11”, and “op die 26ste is Tweede Kersdag gholf”
 - Today, weekly, and upcoming views, plus read-aloud for the day
 - Client-side Google Calendar links and Apple Calendar `.ics` export with `VALARM` reminders in `Africa/Johannesburg`
+- Spreadsheets with `.xlsx` / `.xls` / `.csv` import, starter templates, cell editing, formulas such as `=SUM(B2:B6)`, local auto-save, and Excel/CSV download
 - Installable PWA with offline caching under the GitHub Pages subpath `/Mishy-Days/`
 
-No account, server, or API key is required. The site is plain HTML, CSS, and JavaScript.
+No account, server, or API key is required. The site is plain HTML, CSS, and JavaScript. Excel reading and writing uses a local copy of [SheetJS](https://sheetjs.com/) in `vendor/`.
 
 ## Use it
 
@@ -21,6 +22,7 @@ No account, server, or API key is required. The site is plain HTML, CSS, and Jav
 2. Choose the voice language if needed.
 3. Tap **Tap to talk**, or type the plan, then confirm the card.
 4. Save it in Mishy Days, then tap **Google** or **Apple** to put it on the phone calendar.
+5. Tap **Spreadsheets** to open a budget, shopping list, meal plan, or an imported Excel file.
 
 On iPhone, add it to the Home Screen from Safari’s Share menu. On Android, use Chrome’s **Add to Home screen** or **Install app**.
 
@@ -63,10 +65,10 @@ Then open [http://127.0.0.1:8080/Mishy-Days/](http://127.0.0.1:8080/Mishy-Days/)
 
 ## Tests
 
-Parser and calendar checks use Node’s built-in test runner and need no extra packages:
+Parser, calendar, spreadsheet, and path checks use Node’s built-in test runner and need no extra packages:
 
 ```bash
 node --test tests/*.test.js
 ```
 
-The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.
+The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, spreadsheet templates/import/export, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.
