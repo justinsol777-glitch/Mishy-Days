@@ -1,13 +1,13 @@
 {
   "name": "Mishy Days",
   "short_name": "Mishy Days",
-  "description": "A voice-first calendar for Mishy. Just talk, and it goes on your calendar.",
+  "description": "A voice-first calendar and spreadsheets app for Mishy.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#5B1848",
-  "theme_color": "#5B1848",
+  "background_color": "#F8D5E2",
+  "theme_color": "#F6D0DC",
   "lang": "en-ZA",
   "icons": [
     {

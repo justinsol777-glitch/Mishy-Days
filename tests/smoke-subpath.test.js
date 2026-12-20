@@ -14,7 +14,8 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
-  '.json': 'application/manifest+json; charset=utf-8',
+    '.json': 'application/manifest+json; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
@@ -77,6 +78,9 @@ describe('static app under /Mishy-Days/', () => {
       PREFIX + '/app.js',
       PREFIX + '/parser.js',
       PREFIX + '/calendar.js',
+      PREFIX + '/spreadsheet.js',
+      PREFIX + '/spreadsheet-ui.js',
+      PREFIX + '/vendor/xlsx.full.min.js',
       PREFIX + '/manifest.json',
       PREFIX + '/sw.js',
       PREFIX + '/apple-touch-icon.png',
@@ -113,6 +117,8 @@ describe('static app under /Mishy-Days/', () => {
     }
     assert.match(html, /Tomorrow at 10am hair appointment/);
     assert.match(html, /On the 26th is Boxing Day golf/);
+    assert.match(html, /Spreadsheets/);
+    assert.match(html, /\.\/vendor\/xlsx\.full\.min\.js/);
   });
 
   it('can parse a typed event and build calendar export payloads', () => {
