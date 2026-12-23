@@ -291,11 +291,13 @@
   const voiceLimited = window.MishyVoice ? MishyVoice.shouldOfferImmediateFallback(voiceEnv) : true;
 
   function voiceNote(msg){ const n = $('voiceNote'); n.textContent = msg; n.classList.toggle('hidden', !msg); }
-  function setListening(on){
+  function setListening(on, transcribing){
     $('micBtn').classList.toggle('listening', on);
-    $('micLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk');
+    $('micBtn').classList.toggle('busy', Boolean(transcribing));
+    if (transcribing) $('micLabel').textContent = 'Writing it down…';
+    else $('micLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type' : 'Tap to talk');
     $('stopBtn').classList.toggle('hidden', !on);
-    $('micBtn').setAttribute('aria-label', on ? 'Stop listening' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk'));
+    $('micBtn').setAttribute('aria-label', transcribing ? 'Writing it down' : (on ? 'Stop listening' : (voiceLimited ? 'Tap to type' : 'Tap to talk')));
   }
   function focusTypeBox(){
     const input = $('typeInput');
@@ -304,9 +306,14 @@
 
   const voice = window.MishyVoice ? MishyVoice.createController({
     SpeechRecognition: voiceEnv.SpeechRecognition || window.SpeechRecognition || window.webkitSpeechRecognition || null,
+    getUserMedia: voiceEnv.getUserMedia || null,
+    MediaRecorder: voiceEnv.MediaRecorder || window.MediaRecorder || null,
+    transcribeBlob: window.MishyTranscribe ? function (blob, lang, onProgress) {
+      return MishyTranscribe.transcribeBlob(blob, lang, onProgress);
+    } : null,
     env: voiceEnv,
     getLang: () => langSel.value || 'en-ZA',
-    onState: (state) => setListening(state.listening),
+    onState: (state) => setListening(state.listening, state.transcribing),
     onTranscript: (info) => {
       $('transcript').textContent = info.text;
       $('transcript').classList.toggle('interim', Boolean(info.interim));
@@ -330,7 +337,7 @@
   function onMicTap(){
     if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (err) {} }
     if (!voice) {
-      voiceNote(window.MishyVoice ? MishyVoice.keyboardHint(voiceEnv) : 'This browser doesn’t support Tap to talk. Please type below, or use the microphone key on your keyboard.');
+      voiceNote(window.MishyVoice ? MishyVoice.keyboardHint(voiceEnv) : 'This browser can’t use the microphone. Please type below.');
       focusTypeBox();
       return;
     }
@@ -343,8 +350,6 @@
   if (voiceLimited) {
     setListening(false);
     voiceNote(MishyVoice.keyboardHint(voiceEnv));
-  } else if (voiceEnv.isIOS && voiceEnv.isStandalone) {
-    voiceNote('If Tap to talk does nothing in the Home Screen app, open Mishy Days in Safari or use the keyboard microphone.');
   }
 
   // ---------- Help ----------
