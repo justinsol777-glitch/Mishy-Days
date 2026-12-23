@@ -92,7 +92,7 @@ h3,.subhead{margin:16px 0 8px;font-size:16px;font-weight:700;color:var(--plum)}
 }
 .mic svg{width:62px;height:62px;fill:currentColor;position:relative;z-index:2;pointer-events:none}
 .mic .ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(196,91,122,.45);opacity:0;pointer-events:none}
-.mic.listening{background:linear-gradient(180deg,#F08AAB,#D45B82); color:#fff}
+.mic.listening,.mic.busy{background:linear-gradient(180deg,#F08AAB,#D45B82); color:#fff}
 .mic.listening .ring{animation:pulse 1.6s ease-out infinite}
 .mic.listening .r2{animation-delay:.8s}
 @keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
