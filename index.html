@@ -27,15 +27,27 @@
   <header class="top">
     <div class="top-row">
       <div class="brand">Mishy Days</div>
-      <button class="icon-btn" id="helpBtn" aria-label="Help">?</button>
+      <div class="top-actions">
+        <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+        <button class="icon-btn" id="helpBtn" aria-label="Help">?</button>
+      </div>
     </div>
     <p class="greeting" id="greeting">Hi, Mishy</p>
     <h1 class="today-date" id="todayDate">Sunday,<br>Dec. 20</h1>
   </header>
 
+  <div class="card backup-nudge hidden" id="backupNudge">
+    <p>A backup keeps your plans safe if this phone forgets them.</p>
+    <div class="nudge-row">
+      <button type="button" class="btn primary" id="nudgeBackupBtn">Save a backup</button>
+      <button type="button" class="btn ghost compact" id="nudgeLaterBtn">Later</button>
+    </div>
+  </div>
+
   <nav class="section-switch" role="tablist" aria-label="Main sections">
     <button type="button" role="tab" class="section-tab active" data-section="calendar" aria-selected="true">Calendar</button>
-    <button type="button" role="tab" class="section-tab" data-section="sheets" aria-selected="false">Spreadsheets</button>
+    <button type="button" role="tab" class="section-tab" data-section="sheets" aria-selected="false">Sheets</button>
+    <button type="button" role="tab" class="section-tab" data-section="notes" aria-selected="false">Notes</button>
   </nav>
 
   <div id="calendarSection">
@@ -84,6 +96,15 @@
         <label class="field"><span>Starts</span><input id="cStart" type="time"></label>
         <label class="field"><span>Ends</span><input id="cEnd" type="time"></label>
       </div>
+      <label class="field"><span>Repeat</span>
+        <select id="cRepeat">
+          <option value="">Does not repeat</option>
+          <option value="daily">Every day</option>
+          <option value="weekly">Every week</option>
+          <option value="monthly">Every month</option>
+          <option value="yearly">Every year</option>
+        </select>
+      </label>
       <label class="field"><span>Remind me</span>
         <select id="cReminder">
           <option value="0">At the time</option>
@@ -94,8 +115,28 @@
           <option value="-1">No reminder</option>
         </select>
       </label>
-      <button class="btn primary big" id="saveBtn">✓ Save to Mishy Days</button>
-      <button class="btn ghost" id="cancelBtn">Cancel</button>
+      <p class="answer-hint hidden" id="answerHint">Say yes or no, or tap a button.</p>
+      <button class="btn primary big" id="saveBtn">✓ Yes, save it</button>
+      <button class="btn ghost" id="cancelBtn">No, don’t save</button>
+      <button type="button" class="btn big hidden" id="answerMicBtn">Tap to say yes or no</button>
+    </section>
+
+    <!-- Change / cancel confirmation -->
+    <section class="confirm card hidden" id="planCard" aria-labelledby="planTitle">
+      <h2 id="planTitle">Is this right?</h2>
+      <p class="heard" id="planHeard"></p>
+      <p class="plan-summary" id="planSummary"></p>
+      <div class="choice-list hidden" id="planChoices"></div>
+      <div id="planConfirmActions">
+        <button class="btn primary big" id="planYesBtn">✓ Yes</button>
+        <button class="btn ghost" id="planNoBtn">No</button>
+        <button type="button" class="btn big hidden" id="planAnswerMicBtn">Tap to say yes or no</button>
+      </div>
+      <div class="hidden" id="planSeriesActions">
+        <button class="btn primary big" id="planSkipBtn">Skip this one</button>
+        <button class="btn danger" id="planSeriesBtn">Remove the series</button>
+        <button class="btn ghost" id="planSeriesNoBtn">Keep it</button>
+      </div>
     </section>
 
     <!-- Saved confirmation with sync -->
@@ -127,6 +168,26 @@
   </div>
 
   <div id="sheetsSection" class="hidden">
+    <section class="talk card" aria-labelledby="sheetTalkTitle">
+      <h2 id="sheetTalkTitle" class="talk-title">Fill the sheet by talking</h2>
+      <div class="mic-wrap">
+        <button type="button" class="mic" id="sheetMicBtn" aria-label="Tap to talk to the spreadsheet">
+          <span class="ring r1" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+        </button>
+        <p class="mic-label" id="sheetMicLabel">Tap to talk</p>
+      </div>
+      <div class="transcript" id="sheetTranscript" aria-live="polite">For example: “milk, 25 rand”</div>
+      <button class="btn stop hidden" id="sheetStopBtn">■ Stop</button>
+      <div class="or"><span>or type it here</span></div>
+      <form class="type-row" id="sheetTypeForm" autocomplete="off">
+        <label class="sr-only" for="sheetTypeInput">Type a spreadsheet command</label>
+        <input id="sheetTypeInput" type="text" placeholder="milk, 25 rand" enterkeyhint="done">
+        <button class="btn primary" type="submit">Do it</button>
+      </form>
+      <p class="voice-note hidden" id="sheetVoiceNote"></p>
+    </section>
+
     <section class="card sheets-home" aria-labelledby="sheetsTitle">
       <h2 id="sheetsTitle">Spreadsheets</h2>
       <p class="sheet-lead">Open a starter sheet, or import Excel and CSV files from your phone.</p>
@@ -163,6 +224,10 @@
         <button type="button" class="btn compact" id="delRowBtn">Remove row</button>
         <button type="button" class="btn compact" id="delColBtn">Remove column</button>
       </div>
+      <div class="sheet-read-row">
+        <button type="button" class="btn compact" id="readRowBtn">Read this row</button>
+        <button type="button" class="btn compact" id="readTotalsBtn">Read totals</button>
+      </div>
       <div class="toggle-row totals-row">
         <span>Show column totals</span>
         <button type="button" class="switch" id="totalsToggle" role="switch" aria-checked="false"><span></span></button>
@@ -171,6 +236,40 @@
         <button type="button" class="btn read" id="exportXlsxBtn">Download .xlsx</button>
         <button type="button" class="btn ghost" id="exportCsvBtn">Download .csv</button>
       </div>
+    </section>
+  </div>
+
+  <div id="notesSection" class="hidden">
+    <section class="talk card" aria-labelledby="notesTalkTitle">
+      <h2 id="notesTalkTitle" class="talk-title">Say a note or a list item</h2>
+      <div class="mic-wrap">
+        <button type="button" class="mic" id="notesMicBtn" aria-label="Tap to talk a note">
+          <span class="ring r1" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+        </button>
+        <p class="mic-label" id="notesMicLabel">Tap to talk</p>
+      </div>
+      <div class="transcript" id="notesTranscript" aria-live="polite">For example: “Add milk to the shopping list”</div>
+      <button class="btn stop hidden" id="notesStopBtn">■ Stop</button>
+      <div class="or"><span>or type it here</span></div>
+      <form class="type-row" id="notesTypeForm" autocomplete="off">
+        <label class="sr-only" for="notesTypeInput">Type a note or list item</label>
+        <input id="notesTypeInput" type="text" placeholder="Milk for the shopping list" enterkeyhint="done">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <p class="voice-note hidden" id="notesVoiceNote"></p>
+    </section>
+
+    <section class="card" aria-labelledby="notesTitle">
+      <h2 id="notesTitle">Notes and lists</h2>
+      <div class="notes-actions">
+        <button type="button" class="btn primary" id="newListBtn">New list</button>
+        <button type="button" class="btn read" id="readNotesBtn">🔊 Read notes aloud</button>
+      </div>
+      <h3 class="subhead">Notes</h3>
+      <div id="notesList"></div>
+      <h3 class="subhead">Lists</h3>
+      <div id="todoLists"></div>
     </section>
   </div>
 
@@ -188,6 +287,15 @@
       <label class="field"><span>Starts</span><input id="eStart" type="time"></label>
       <label class="field"><span>Ends</span><input id="eEnd" type="time"></label>
     </div>
+    <label class="field"><span>Repeat</span>
+      <select id="eRepeat">
+        <option value="">Does not repeat</option>
+        <option value="daily">Every day</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+        <option value="yearly">Every year</option>
+      </select>
+    </label>
     <label class="field"><span>Remind me</span>
       <select id="eReminder">
         <option value="0">At the time</option>
@@ -199,6 +307,7 @@
       </select>
     </label>
     <button class="btn primary big" id="eSave">Save changes</button>
+    <button class="btn ghost hidden" id="eSkip">Skip this one</button>
     <button class="btn danger" id="eDelete">Delete event</button>
     <button class="btn ghost" id="eCancel">Close</button>
   </div>
@@ -212,16 +321,26 @@
     <ol>
       <li>Tap the big <b>microphone</b> and say it, like “Tomorrow at 10am hair appointment”.</li>
       <li>Tap <b>Stop</b>. Check the card, fix anything by typing if you like.</li>
-      <li>Tap <b>Save to Mishy Days</b>. Then tap <b>Google</b> or <b>Apple</b> to also put it on your phone calendar.</li>
+      <li>Tap <b>Yes, save it</b>, or say <b>yes</b>. Then tap <b>Google</b> or <b>Apple</b> to also put it on your phone calendar.</li>
       <li>On iPhone, open Mishy Days in <b>Safari</b> for Tap to talk. Chrome, in-app browsers, and some Home Screen apps need the keyboard microphone instead.</li>
     </ol>
+    <h3>Changing a plan</h3>
+    <ol>
+      <li>Tap the microphone and say “Move the dentist to Friday” or “Cancel golf”.</li>
+      <li>If more than one plan matches, tap the right one.</li>
+      <li>Say <b>yes</b> or tap <b>Yes</b> to confirm.</li>
+    </ol>
+    <h3>Repeating plans</h3>
+    <p>Say “every Tuesday at 9” or “Mom’s birthday every year on 5 March”. You can also choose Repeat on the card. Skip one day, or remove the whole series.</p>
     <h3>Spreadsheets</h3>
     <ol>
-      <li>Tap <b>Spreadsheets</b> at the top.</li>
+      <li>Tap <b>Sheets</b> at the top.</li>
       <li>Choose a template, or tap <b>Import Excel or CSV</b>.</li>
-      <li>Tap a cell, type in the bar at the bottom, then tap <b>Done</b>.</li>
+      <li>Tap the microphone and say “milk, 25 rand”, or tap a cell and speak into it.</li>
       <li>Tap <b>Download .xlsx</b> to open the sheet in Excel, Numbers, or Google Sheets.</li>
     </ol>
+    <h3>Notes and lists</h3>
+    <p>Tap <b>Notes</b>, then talk. Say “Add milk to the shopping list”, tick an item with a big tap, or say “tick milk”.</p>
     <h3>Put Mishy Days on your Home Screen</h3>
     <p><b>iPhone:</b></p>
     <ol>
@@ -242,6 +361,36 @@
   </div>
 </div>
 
+<!-- Settings -->
+<div class="modal hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-card card">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="toggle-row">
+      <span>Spoken replies</span>
+      <button type="button" class="switch" id="spokenToggle" role="switch" aria-checked="true"><span></span></button>
+    </div>
+    <p class="sheet-lead">When this is on, Mishy Days reads a plan back and you can say yes or no.</p>
+    <h3>Backup</h3>
+    <p class="sheet-lead">Save everything on this phone to a file. You can send that file to someone, or keep it safe.</p>
+    <button type="button" class="btn primary big" id="backupSaveBtn">Save a backup</button>
+    <button type="button" class="btn big" id="backupShareBtn">Send backup</button>
+    <button type="button" class="btn ghost" id="backupRestoreBtn">Restore from a file</button>
+    <input class="sr-only" id="backupFile" type="file" accept="application/json,.json">
+    <p class="sheet-lead" id="backupStatus"></p>
+    <button class="btn primary big" id="settingsClose">Done</button>
+  </div>
+</div>
+
+<!-- Restore confirm -->
+<div class="modal hidden" id="restoreModal" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+  <div class="modal-card card">
+    <h2 id="restoreTitle">Replace what’s on this phone?</h2>
+    <p id="restoreText">This backup will replace the plans, sheets, notes, and settings saved here.</p>
+    <button class="btn primary big" id="restoreYes">Yes, restore</button>
+    <button class="btn ghost" id="restoreNo">No, keep mine</button>
+  </div>
+</div>
+
 <!-- Rename spreadsheet -->
 <div class="modal hidden" id="renameModal" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
   <div class="modal-card card">
@@ -252,14 +401,29 @@
   </div>
 </div>
 
+<!-- New list -->
+<div class="modal hidden" id="listModal" role="dialog" aria-modal="true" aria-labelledby="listTitle">
+  <div class="modal-card card">
+    <h2 id="listTitle">New list</h2>
+    <label class="field"><span>Name</span><input id="listNameInput" type="text" placeholder="Shopping"></label>
+    <button class="btn primary big" id="listSave">Make list</button>
+    <button class="btn ghost" id="listCancel">Cancel</button>
+  </div>
+</div>
+
 <div class="toast hidden" id="toast" role="status"></div>
 
 <script src="./parser.js"></script>
+<script src="./recurrence.js"></script>
 <script src="./calendar.js"></script>
 <script src="./vendor/xlsx.full.min.js"></script>
 <script src="./spreadsheet.js"></script>
-<script src="./spreadsheet-ui.js"></script>
+<script src="./notes.js"></script>
+<script src="./backup.js"></script>
+<script src="./commands.js"></script>
 <script src="./voice.js"></script>
 <script src="./app.js"></script>
+<script src="./spreadsheet-ui.js"></script>
+<script src="./notes-ui.js"></script>
 </body>
 </html>

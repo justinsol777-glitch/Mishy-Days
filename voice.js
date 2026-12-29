@@ -175,6 +175,7 @@
     const cancel = options.clearTimeout || clearTimeout;
     const startWatchdogMs = options.startWatchdogMs == null ? START_WATCHDOG_MS : options.startWatchdogMs;
     const stopWatchdogMs = options.stopWatchdogMs == null ? STOP_WATCHDOG_MS : options.stopWatchdogMs;
+    const placeholder = options.placeholder || PLACEHOLDER;
 
     let rec = null;
     let phase = 'idle'; // idle | starting | listening | stopping
@@ -213,7 +214,7 @@
     }
 
     function resetIdleTranscript() {
-      if (!transcriptNow()) emit('onTranscript', { text: PLACEHOLDER, interim: false, placeholder: true });
+      if (!transcriptNow()) emit('onTranscript', { text: placeholder, interim: false, placeholder: true });
     }
 
     function detach(instance) {
@@ -244,7 +245,7 @@
       wantStop = false;
       rec = null;
       setPhase('idle');
-      emit('onTranscript', { text: text || PLACEHOLDER, interim: false, placeholder: !text });
+      emit('onTranscript', { text: text || placeholder, interim: false, placeholder: !text });
       if (text) emit('onFinal', text);
       else if (!fromError && !stoppedByUser && !lastError) {
         emit('onNote', 'I didn’t catch that. Tap the microphone and try again, or type below.');
@@ -444,7 +445,7 @@
         const message = keyboardHint(env);
         emit('onNote', message);
         emit('onNeedKeyboard', { reason: 'unsupported' });
-        emit('onTranscript', { text: PLACEHOLDER, interim: false, placeholder: true });
+        emit('onTranscript', { text: placeholder, interim: false, placeholder: true });
         setPhase('idle');
         return { action: 'fallback', startedSync: false };
       }

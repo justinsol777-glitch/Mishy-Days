@@ -10,8 +10,12 @@ Mishy Days is a warm, mobile-first voice calendar and spreadsheet helper for Mis
 - Spoken dates and times such as “Tomorrow at 10am hair appointment”, “On the 26th is Boxing Day golf”, and “coming Wednesday at 11”
 - Afrikaans phrases such as “môre om 10 haar afspraak”, “komende Woensdag om 11”, and “op die 26ste is Tweede Kersdag gholf”
 - Today, weekly, and upcoming views, plus read-aloud for the day
-- Client-side Google Calendar links and Apple Calendar `.ics` export with `VALARM` reminders in `Africa/Johannesburg`
-- Spreadsheets with `.xlsx` / `.xls` / `.csv` import, starter templates, cell editing, formulas such as `=SUM(B2:B6)`, local auto-save, and Excel/CSV download
+- Change a plan by voice, such as “move the dentist to Friday” or “cancel golf”, with a spoken or tapped yes/no confirmation
+- Repeating events: daily, weekly, monthly, and yearly, including “every Tuesday at 9” and “Mom's birthday every year on 5 March”
+- Client-side Google Calendar links and Apple Calendar `.ics` export with `VALARM` reminders, `RRULE` repeats, and `Africa/Johannesburg`
+- Spreadsheets with `.xlsx` / `.xls` / `.csv` import, starter templates, cell editing, formulas such as `=SUM(B2:B6)`, voice fill and edit, local auto-save, and Excel/CSV download
+- Voice notes and to-do lists, with large tick targets and read-aloud
+- A local backup file for events, spreadsheets, notes, lists, and settings, with restore and phone sharing when the browser allows it
 - Installable PWA with offline caching under the GitHub Pages subpath `/Mishy-Days/`
 
 No account, server, or API key is required. The site is plain HTML, CSS, and JavaScript. Excel reading and writing uses a local copy of [SheetJS](https://sheetjs.com/) in `vendor/`.
@@ -22,7 +26,9 @@ No account, server, or API key is required. The site is plain HTML, CSS, and Jav
 2. Choose the voice language if needed.
 3. Tap **Tap to talk**, or type the plan, then confirm the card. On iPhone, Tap to talk needs Safari; Chrome, in-app browsers, and some Home Screen installs should use the keyboard microphone instead.
 4. Save it in Mishy Days, then tap **Google** or **Apple** to put it on the phone calendar.
-5. Tap **Spreadsheets** to open a budget, shopping list, meal plan, or an imported Excel file.
+5. Tap **Sheets** to open a budget, shopping list, meal plan, or an imported Excel file. Say “milk, 25 rand” to add a row.
+6. Tap **Notes** to speak a note or a shopping-list item, then tick items off with a large tap.
+7. Open **Settings** to turn spoken replies on or off, or to save and restore a backup.
 
 On iPhone, add it to the Home Screen from Safari’s Share menu. On Android, use Chrome’s **Add to Home screen** or **Install app**.
 
@@ -65,10 +71,10 @@ Then open [http://127.0.0.1:8080/Mishy-Days/](http://127.0.0.1:8080/Mishy-Days/)
 
 ## Tests
 
-Parser, calendar, spreadsheet, voice, and path checks use Node’s built-in test runner and need no extra packages:
+Parser, calendar, spreadsheet, voice, commands, repeats, notes, backup, and path checks use Node’s built-in test runner and need no extra packages:
 
 ```bash
 node --test tests/*.test.js
 ```
 
-The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, spreadsheet templates/import/export, voice recognition start/stop, language fallback, error recovery, unsupported-browser fallback, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.
+The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, repeating events, spoken plan changes, spreadsheet templates/import/export and voice rows, notes and lists, backup validation, voice recognition start/stop, language fallback, error recovery, unsupported-browser fallback, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.
