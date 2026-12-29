@@ -107,6 +107,16 @@
     t = t.replace(/\bdie (\d{1,2}(?:st|nd|rd|th))\b/gi, 'the $1');
     t = t.replace(/\bop\b/gi, 'on');
 
+    t = t.replace(/\belke dag\b/gi, 'every day');
+    t = t.replace(/\bdaagliks\b/gi, 'daily');
+    t = t.replace(/\belke week\b/gi, 'every week');
+    t = t.replace(/\bweekliks\b/gi, 'weekly');
+    t = t.replace(/\belke maand\b/gi, 'every month');
+    t = t.replace(/\bmaandeliks\b/gi, 'monthly');
+    t = t.replace(/\belke jaar\b/gi, 'every year');
+    t = t.replace(/\bjaarliks\b/gi, 'yearly');
+    t = t.replace(/\belke\b/gi, 'every');
+
     // Afrikaans clock: half tien = 9:30, kwart oor tien = 10:15, kwart voor tien = 9:45
     t = t.replace(new RegExp('\\bhalf\\s+(' + AF_HOUR_RE + ')\\b', 'gi'), (m, h) => {
       const n = hourNum(h); if (!n || n > 12) return m; return prevHour(n) + ':30';
@@ -166,6 +176,16 @@
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let t = normalise(text);
     const original = t;
+    let repeat = null;
+    t = t.replace(/\b(?:every day|daily)\b/gi, () => { repeat = 'daily'; return ' '; });
+    t = t.replace(/\b(?:every week|weekly)\b/gi, () => { repeat = repeat || 'weekly'; return ' '; });
+    t = t.replace(/\b(?:every month|monthly)\b/gi, () => { repeat = repeat || 'monthly'; return ' '; });
+    t = t.replace(/\b(?:every year|yearly|annually)\b/gi, () => { repeat = repeat || 'yearly'; return ' '; });
+    t = t.replace(/\bevery\s+(?=(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|tues|thurs|thur|sun|mon|tue|wed|thu|fri|sat)\b)/gi, () => {
+      repeat = repeat || 'weekly';
+      return ' ';
+    });
+    t = t.replace(/\s+/g, ' ').trim();
     const spans = []; // removed pieces
     function cut(re, fn) {
       re = new RegExp(re.source, re.flags.includes('i') ? re.flags : re.flags + 'i');
@@ -377,7 +397,7 @@
     title = title.replace(/\s+/g, ' ').trim();
     // "X is Y" leftovers
     title = title.replace(/\s+is\s+/g, ' ');
-    if (!title) title = 'New event';
+    if (!title) title = repeat ? 'Repeating plan' : 'New event';
     title = title.charAt(0).toUpperCase() + title.slice(1);
 
     return {
@@ -387,7 +407,8 @@
       start: allDay ? null : pad(Math.floor(start / 60)) + ':' + pad(start % 60),
       end: allDay ? null : pad(Math.floor(end / 60)) + ':' + pad(end % 60),
       dateFound: dateKind != null,
-      transcript: original
+      transcript: original,
+      repeat: repeat
     };
   }
 

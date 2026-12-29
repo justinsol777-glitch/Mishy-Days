@@ -77,10 +77,16 @@ describe('static app under /Mishy-Days/', () => {
       PREFIX + '/styles.css',
       PREFIX + '/app.js',
       PREFIX + '/voice.js',
+      PREFIX + '/transcribe.js',
       PREFIX + '/parser.js',
       PREFIX + '/calendar.js',
       PREFIX + '/spreadsheet.js',
       PREFIX + '/spreadsheet-ui.js',
+      PREFIX + '/recurrence.js',
+      PREFIX + '/commands.js',
+      PREFIX + '/notes.js',
+      PREFIX + '/notes-ui.js',
+      PREFIX + '/backup.js',
       PREFIX + '/vendor/xlsx.full.min.js',
       PREFIX + '/manifest.json',
       PREFIX + '/sw.js',
@@ -119,6 +125,8 @@ describe('static app under /Mishy-Days/', () => {
     assert.match(html, /Tomorrow at 10am hair appointment/);
     assert.match(html, /On the 26th is Boxing Day golf/);
     assert.match(html, /Spreadsheets/);
+    assert.match(html, /Notes/);
+    assert.match(html, /milk, 25 rand/);
     assert.match(html, /\.\/vendor\/xlsx\.full\.min\.js/);
   });
 

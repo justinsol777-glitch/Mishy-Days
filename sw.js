@@ -1,12 +1,18 @@
-const CACHE = 'mishy-days-v5';
+const CACHE = 'mishy-days-v7';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './transcribe.js',
   './voice.js',
   './parser.js',
   './calendar.js',
+  './recurrence.js',
+  './commands.js',
+  './notes.js',
+  './notes-ui.js',
+  './backup.js',
   './spreadsheet.js',
   './spreadsheet-ui.js',
   './vendor/xlsx.full.min.js',

@@ -8,6 +8,14 @@
   function compact(dateStr){ return dateStr.replace(/-/g, ''); }
   function hm(t){ return t.replace(':', '') + '00'; }
 
+  function repeatApi() {
+    if (typeof MishyRepeat !== 'undefined') return MishyRepeat;
+    if (typeof require === 'function') {
+      try { return require('./recurrence.js'); } catch (e) { return null; }
+    }
+    return null;
+  }
+
   function googleUrl(ev) {
     let dates;
     if (ev.allDay) dates = compact(ev.date) + '/' + compact(nextDay(ev.endDate || ev.date));
@@ -18,6 +26,9 @@
     p.set('dates', dates);
     p.set('details', 'Added from Mishy Days' + (ev.notes ? '\n' + ev.notes : ''));
     p.set('ctz', TZ);
+    const Repeat = repeatApi();
+    const recur = Repeat && Repeat.googleRecur ? Repeat.googleRecur(ev) : '';
+    if (recur) p.set('recur', recur);
     return 'https://calendar.google.com/calendar/render?' + p.toString();
   }
 
@@ -64,6 +75,10 @@
     }
     L.push('SUMMARY:' + esc(ev.title));
     L.push('DESCRIPTION:' + esc('Added from Mishy Days' + (ev.notes ? '\n' + ev.notes : '')));
+    const Repeat = repeatApi();
+    const rule = Repeat && Repeat.rruleFor ? Repeat.rruleFor(ev) : '';
+    if (rule) L.push('RRULE:' + rule);
+    if (Repeat && Repeat.exdateLines) Repeat.exdateLines(ev).forEach((line) => L.push(line));
     L.push('STATUS:CONFIRMED', 'TRANSP:OPAQUE');
     const r = ev.reminder == null ? 30 : +ev.reminder;
     if (r >= 0) {

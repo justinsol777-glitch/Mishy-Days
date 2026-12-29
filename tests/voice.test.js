@@ -112,21 +112,23 @@ describe('voice environment detection', () => {
     assert.equal(Voice.isIOS(android), false);
   });
 
-  it('treats missing SpeechRecognition, insecure pages, iOS Chrome, and in-app browsers as immediate fallbacks', () => {
+  it('keeps the microphone available when the browser can record, even if SpeechRecognition is missing', () => {
     assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: false }), true);
+    assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: false, hasGetUserMedia: true, canRecord: true }), false);
     assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isSecureContext: false }), true);
-    assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isIOS: true, isIOSNonSafariBrowser: true }), true);
-    assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isIOS: true, isInAppBrowser: true }), true);
+    assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isIOS: true, isIOSNonSafariBrowser: true, canRecord: true, hasGetUserMedia: true }), false);
+    assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isIOS: true, isInAppBrowser: true, canRecord: true, hasGetUserMedia: true }), false);
     assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isIOS: true, isIOSSafari: true, isStandalone: false }), false);
     assert.equal(Voice.shouldOfferImmediateFallback({ hasSpeechRecognition: true, isAndroid: true }), false);
+    assert.equal(Voice.canUseSpeechRecognition({ hasSpeechRecognition: true, isIOS: true, isIOSNonSafariBrowser: true }), false);
+    assert.equal(Voice.canUseSpeechRecognition({ hasSpeechRecognition: true, isIOS: true, isIOSSafari: true }), true);
   });
 
-  it('explains keyboard dictation for iPhone Home Screen, Safari-only, and Android cases', () => {
-    assert.match(Voice.keyboardHint({ isIOS: true, isStandalone: true }), /Home Screen app/);
-    assert.match(Voice.keyboardHint({ isIOS: true, isStandalone: true }), /keyboard/);
-    assert.match(Voice.keyboardHint({ isIOS: true, isIOSNonSafariBrowser: true }), /Safari/);
-    assert.match(Voice.keyboardHint({ isInAppBrowser: true, isAndroid: true }), /in-app browser/);
-    assert.match(Voice.keyboardHint({ isAndroid: true }), /Chrome/);
+  it('keeps typing as the last resort when the microphone cannot start', () => {
+    assert.match(Voice.keyboardHint({ isIOS: true, isStandalone: true }), /microphone|type|keyboard/i);
+    assert.match(Voice.keyboardHint({ isIOS: true }), /type|keyboard/i);
+    assert.match(Voice.keyboardHint({ isAndroid: true }), /microphone|type|keyboard/i);
+    assert.doesNotMatch(Voice.keyboardHint({ isIOS: true, isStandalone: true }), /Home Screen app/);
   });
 });
 
@@ -186,8 +188,8 @@ describe('voice recognition controller', () => {
     assert.equal(keyboard[0].reason, 'not-allowed');
   });
 
-  it('recovers from service-not-allowed with a Safari or keyboard hint on iPhone', () => {
-    const { controller, notes, keyboard } = makeController({
+  it('recovers from service-not-allowed without leaving the UI listening', () => {
+    const { controller, notes } = makeController({
       env: { hasSpeechRecognition: true, isIOS: true, isIOSSafari: true, isStandalone: true }
     });
     controller.handleTap();
@@ -195,8 +197,7 @@ describe('voice recognition controller', () => {
     rec.onerror({ error: 'service-not-allowed' });
     rec.onend();
     assert.equal(controller.getState().phase, 'idle');
-    assert.match(notes.join(' '), /Home Screen app|Safari|keyboard/);
-    assert.equal(keyboard.length > 0, true);
+    assert.match(notes.join(' '), /microphone|type|keyboard|Tap the microphone/i);
   });
 
   it('falls back language after language-not-supported and asks for another tap', () => {
@@ -277,32 +278,182 @@ describe('voice recognition controller', () => {
     assert.equal(keyboard[0].reason, 'watchdog');
   });
 
-  it('never looks dead when SpeechRecognition is missing', () => {
+  it('never looks dead when SpeechRecognition is missing and recording is unavailable', () => {
     const { controller, notes, keyboard } = makeController({
       SpeechRecognition: null,
       env: { hasSpeechRecognition: false, isIOS: true, isIOSSafari: true }
     });
     const result = controller.handleTap();
     assert.equal(result.action, 'fallback');
-    assert.match(notes.join(' '), /Safari|keyboard/);
+    assert.match(notes.join(' '), /microphone|type|keyboard/i);
     assert.equal(keyboard[0].reason, 'unsupported');
     assert.equal(controller.getState().listening, false);
   });
 
-  it('sends iPhone Chrome users to Safari or the keyboard microphone', () => {
-    const { controller, notes, keyboard } = makeController({
-      env: {
-        hasSpeechRecognition: true,
-        isIOS: true,
-        isIOSSafari: false,
-        isIOSNonSafariBrowser: true
-      }
-    });
-    const result = controller.handleTap();
-    assert.equal(result.action, 'fallback');
+  it('shows spoken words as interim results while listening', () => {
+    const { controller, transcripts } = makeController();
+    controller.handleTap();
+    const rec = FakeRecognition.instances[0];
+    rec.onstart();
+    rec.onresult(resultEvent('Tomorrow at', false));
+    assert.equal(transcripts.at(-1).text, 'Tomorrow at');
+    assert.equal(transcripts.at(-1).interim, true);
+    rec.onresult(resultEvent('Tomorrow at 10am hair appointment', true));
+    rec.onend();
+    assert.equal(controller.getState().phase, 'idle');
+  });
+});
+
+function fakeStream() {
+  const track = { stopped: false, stop() { this.stopped = true; } };
+  return {
+    track,
+    getTracks() { return [track]; }
+  };
+}
+
+function FakeMediaRecorder(stream, options) {
+  FakeMediaRecorder.instances.push(this);
+  this.stream = stream;
+  this.mimeType = (options && options.mimeType) || 'audio/webm';
+  this.state = 'inactive';
+}
+FakeMediaRecorder.instances = [];
+FakeMediaRecorder.reset = function () { FakeMediaRecorder.instances = []; };
+FakeMediaRecorder.isTypeSupported = function (type) { return /webm|mp4/.test(type); };
+FakeMediaRecorder.prototype.start = function () {
+  this.state = 'recording';
+  if (this.ondataavailable) this.ondataavailable({ data: new Blob(['voice-bytes'], { type: this.mimeType }) });
+};
+FakeMediaRecorder.prototype.stop = function () {
+  this.state = 'inactive';
+  if (this.onstop) this.onstop();
+};
+
+function makeRecorderController(overrides) {
+  FakeRecognition.reset();
+  FakeMediaRecorder.reset();
+  const notes = [];
+  const transcripts = [];
+  const finals = [];
+  const states = [];
+  const keyboard = [];
+  const timers = fakeTimers();
+  const stream = fakeStream();
+  let gumCalls = 0;
+  const controller = Voice.createController(Object.assign({
+    SpeechRecognition: FakeRecognition,
+    getUserMedia: () => {
+      gumCalls += 1;
+      return Promise.resolve(stream);
+    },
+    MediaRecorder: FakeMediaRecorder,
+    transcribeBlob: async () => 'Tomorrow at 10am hair appointment',
+    env: {
+      hasSpeechRecognition: true,
+      hasGetUserMedia: true,
+      canRecord: true,
+      isIOS: true,
+      isIOSSafari: false,
+      isIOSNonSafariBrowser: true
+    },
+    getLang: () => 'en-ZA',
+    setTimeout: timers.setTimeout,
+    clearTimeout: timers.clearTimeout,
+    startWatchdogMs: 50,
+    stopWatchdogMs: 40,
+    maxRecordMs: 5000,
+    onNote: (msg) => notes.push(msg),
+    onTranscript: (info) => transcripts.push(info),
+    onFinal: (text) => finals.push(text),
+    onState: (state) => states.push(state),
+    onNeedKeyboard: (info) => keyboard.push(info)
+  }, overrides || {}));
+  return { controller, notes, transcripts, finals, states, keyboard, timers, stream, gumCalls: () => gumCalls };
+}
+
+async function flush() {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+describe('microphone recorder fallback', () => {
+  it('starts the microphone on iPhone Chrome instead of sending the user to the keyboard', async () => {
+    const ctx = makeRecorderController();
+    const result = ctx.controller.handleTap();
+    assert.equal(result.action, 'record');
+    assert.equal(result.startedSync, true);
+    assert.equal(ctx.gumCalls(), 1);
     assert.equal(FakeRecognition.instances.length, 0);
-    assert.match(notes.join(' '), /Open this page in Safari/);
-    assert.match(notes.join(' '), /keyboard/);
-    assert.equal(keyboard.length, 1);
+    await flush();
+    assert.equal(ctx.controller.getState().listening, true);
+    assert.equal(ctx.controller.getState().engine, 'record');
+    assert.match(ctx.transcripts.map((t) => t.text).join(' '), /Listening/);
+    ctx.controller.handleTap();
+    await flush();
+    await flush();
+    assert.deepEqual(ctx.finals, ['Tomorrow at 10am hair appointment']);
+    assert.equal(ctx.controller.getState().phase, 'idle');
+    assert.equal(ctx.stream.track.stopped, true);
+    assert.equal(ctx.keyboard.length, 0);
+  });
+
+  it('records and transcribes when SpeechRecognition is missing', async () => {
+    const ctx = makeRecorderController({
+      SpeechRecognition: null,
+      env: { hasSpeechRecognition: false, hasGetUserMedia: true, canRecord: true, isIOS: true, isIOSSafari: true }
+    });
+    const result = ctx.controller.handleTap();
+    assert.equal(result.action, 'record');
+    await flush();
+    ctx.controller.stop();
+    await flush();
+    await flush();
+    assert.deepEqual(ctx.finals, ['Tomorrow at 10am hair appointment']);
+    assert.equal(ctx.keyboard.length, 0);
+  });
+
+  it('falls back to recording when SpeechRecognition cannot capture audio', async () => {
+    const ctx = makeRecorderController({
+      env: { hasSpeechRecognition: true, hasGetUserMedia: true, canRecord: true, isAndroid: true }
+    });
+    const first = ctx.controller.handleTap();
+    assert.equal(first.action, 'start');
+    FakeRecognition.instances[0].onerror({ error: 'audio-capture' });
+    await flush();
+    assert.equal(ctx.controller.getState().engine, 'record');
+    assert.equal(ctx.gumCalls(), 1);
+    ctx.controller.stop();
+    await flush();
+    await flush();
+    assert.deepEqual(ctx.finals, ['Tomorrow at 10am hair appointment']);
+  });
+
+  it('tells the user when a recording produced no words', async () => {
+    const ctx = makeRecorderController({
+      transcribeBlob: async () => ''
+    });
+    ctx.controller.handleTap();
+    await flush();
+    ctx.controller.stop();
+    await flush();
+    await flush();
+    assert.equal(ctx.finals.length, 0);
+    assert.match(ctx.notes.join(' '), /didn’t catch that/);
+    assert.equal(ctx.controller.getState().phase, 'idle');
+  });
+
+  it('asks for microphone permission instead of jumping to the keyboard when access is blocked', async () => {
+    const ctx = makeRecorderController({
+      getUserMedia: () => Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })),
+      SpeechRecognition: null,
+      env: { hasSpeechRecognition: false, hasGetUserMedia: true, canRecord: true }
+    });
+    ctx.controller.handleTap();
+    await flush();
+    await flush();
+    assert.equal(ctx.controller.getState().phase, 'idle');
+    assert.match(ctx.notes.join(' '), /Microphone access was blocked/);
+    assert.equal(ctx.keyboard[0].reason, 'not-allowed');
   });
 });

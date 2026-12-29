@@ -277,6 +277,157 @@
     toast('Downloading CSV…');
   });
 
+  function speak(text) {
+    if (window.MishyApp && typeof window.MishyApp.speak === 'function') window.MishyApp.speak(text);
+  }
+
+  function spokenRow() {
+    const wb = current();
+    if (!wb) return 'Open a spreadsheet first.';
+    const sheet = S.activeSheet(wb);
+    const cells = [];
+    for (let c = 0; c < sheet.rows[selected.r].length; c++) {
+      const val = S.displayValue(sheet, selected.r, c);
+      if (String(val || '').trim()) cells.push(val);
+    }
+    if (!cells.length) return 'This row is empty.';
+    return 'Row ' + (selected.r + 1) + '. ' + cells.join(', ') + '.';
+  }
+
+  function spokenTotals() {
+    const wb = current();
+    if (!wb) return 'Open a spreadsheet first.';
+    const sheet = S.activeSheet(wb);
+    const totals = S.columnTotals(sheet);
+    const bits = [];
+    totals.forEach((val, c) => {
+      if (!val) return;
+      const header = sheet.rows[0] && sheet.rows[0][c] ? sheet.rows[0][c] : S.colLetter(c);
+      bits.push(header + ' ' + val);
+    });
+    if (!bits.length) return 'There are no totals yet.';
+    return 'Totals. ' + bits.join(', ') + '.';
+  }
+
+  function ensureWorkbook() {
+    let wb = current();
+    if (wb) return wb;
+    wb = S.createFromTemplate('blank');
+    wb.name = 'Spreadsheet';
+    workbooks.unshift(wb);
+    persist();
+    openWorkbook(wb.id);
+    return wb;
+  }
+
+  function handleSheetSpeech(text) {
+    const C = window.MishyCommands;
+    if (!C) return;
+    const cmd = C.parseSheetCommand(text);
+    if (cmd.type === 'create') {
+      const wb = S.createWorkbook(cmd.name || 'New spreadsheet');
+      workbooks.unshift(wb);
+      persist();
+      openWorkbook(wb.id);
+      toast(wb.name + ' is ready');
+      speak(wb.name + ' is ready.');
+      return;
+    }
+    if (cmd.type === 'rename') {
+      const wb = current();
+      if (!wb) { toast('Open a spreadsheet first.'); return; }
+      if (cmd.name) { wb.name = cmd.name; S.touch(wb); persist(); renderAll(); speak('Renamed to ' + wb.name + '.'); }
+      return;
+    }
+    if (cmd.type === 'readRow') { speak(spokenRow()); return; }
+    if (cmd.type === 'readTotals') { speak(spokenTotals()); return; }
+    const wb = ensureWorkbook();
+    const sheet = S.activeSheet(wb);
+    if (cmd.type === 'addRow') {
+      C.applySheetRow(S, sheet, cmd.item, cmd.amount, cmd.kind);
+      S.touch(wb); persist(); renderEditor();
+      const shown = cmd.kind === 'money' ? (cmd.item + ', R' + cmd.amount) : (cmd.amount + ' ' + cmd.item);
+      $('sheetTranscript').textContent = 'Added ' + shown;
+      speak('Added ' + shown + '.');
+      return;
+    }
+    S.setCell(sheet, selected.r, selected.c, cmd.value);
+    S.touch(wb); persist(); renderEditor();
+    speak('Wrote ' + cmd.value + '.');
+  }
+
+  $('readRowBtn').addEventListener('click', () => speak(spokenRow()));
+  $('readTotalsBtn').addEventListener('click', () => speak(spokenTotals()));
+
+  const sheetVoiceNote = (msg) => {
+    const n = $('sheetVoiceNote');
+    if (!n) return;
+    n.textContent = msg || '';
+    n.classList.toggle('hidden', !msg);
+  };
+  const voiceEnv = window.MishyVoice ? MishyVoice.readEnvironment(window) : { hasSpeechRecognition: false };
+  const voiceLimited = window.MishyVoice ? MishyVoice.shouldOfferImmediateFallback(voiceEnv) : true;
+  function setSheetListening(on, transcribing) {
+    $('sheetMicBtn').classList.toggle('listening', on);
+    $('sheetMicBtn').classList.toggle('busy', Boolean(transcribing));
+    if (transcribing) $('sheetMicLabel').textContent = 'Writing it down…';
+    else $('sheetMicLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type' : 'Tap to talk');
+    $('sheetStopBtn').classList.toggle('hidden', !on);
+  }
+  const sheetCapture = (window.MishyApp && MishyApp.micOptions) ? MishyApp.micOptions() : {
+    SpeechRecognition: voiceEnv.SpeechRecognition || window.SpeechRecognition || window.webkitSpeechRecognition || null,
+    getUserMedia: voiceEnv.getUserMedia || null,
+    MediaRecorder: voiceEnv.MediaRecorder || window.MediaRecorder || null,
+    transcribeBlob: window.MishyTranscribe ? function (blob, lang, onProgress) { return MishyTranscribe.transcribeBlob(blob, lang, onProgress); } : null,
+    env: voiceEnv
+  };
+  const sheetVoice = window.MishyVoice ? MishyVoice.createController(Object.assign(sheetCapture, {
+    placeholder: 'For example: “milk, 25 rand”',
+    getLang: () => (document.getElementById('langSel') && document.getElementById('langSel').value) || 'en-ZA',
+    onState: (state) => setSheetListening(state.listening, state.transcribing),
+    onTranscript: (info) => {
+      $('sheetTranscript').textContent = info.text;
+      $('sheetTranscript').classList.toggle('interim', Boolean(info.interim));
+    },
+    onFinal: (text) => { if (text) handleSheetSpeech(text); },
+    onNote: (msg) => sheetVoiceNote(msg || ''),
+    onNeedKeyboard: () => { try { $('sheetTypeInput').focus(); } catch (e) {} }
+  })) : null;
+  if (window.MishyApp && MishyApp.registerVoice) MishyApp.registerVoice(sheetVoice);
+
+  function onSheetMic() {
+    if (sheetVoice && sheetVoice.getState().listening) { sheetVoice.stop(); return; }
+    if (window.MishyApp && MishyApp.stopListening) MishyApp.stopListening();
+    if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+    if (!sheetVoice) {
+      sheetVoiceNote(window.MishyVoice ? MishyVoice.keyboardHint(voiceEnv) : 'Please type below, or use the keyboard microphone.');
+      try { $('sheetTypeInput').focus(); } catch (e) {}
+      return;
+    }
+    sheetVoice.handleTap();
+  }
+  $('sheetMicBtn').addEventListener('click', onSheetMic);
+  $('sheetMicLabel').addEventListener('click', onSheetMic);
+  $('sheetStopBtn').addEventListener('click', () => { if (sheetVoice) sheetVoice.stop(); });
+  $('sheetTypeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('sheetTypeInput').value.trim();
+    if (!v) { toast('Type something first, or tap the microphone.'); return; }
+    handleSheetSpeech(v);
+    $('sheetTypeInput').value = '';
+  });
+  if (voiceLimited) {
+    setSheetListening(false);
+    sheetVoiceNote(MishyVoice.keyboardHint(voiceEnv));
+  }
+
+  function reload() {
+    workbooks = S.loadFromLocalStorage();
+    currentId = workbooks[0] ? workbooks[0].id : null;
+    selected = { r: 0, c: 0 };
+    renderAll();
+  }
+
   renderTemplates();
   renderAll();
 
@@ -284,6 +435,8 @@
     get workbooks() { return workbooks; },
     openWorkbook,
     addFromTemplate,
-    renderAll
+    renderAll,
+    reload,
+    handleSheetSpeech
   };
 })();
