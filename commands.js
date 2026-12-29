@@ -126,17 +126,51 @@
     return -1;
   }
 
+  function tidyCase(text) {
+    const s = tidy(text);
+    if (!s) return s;
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function moneyValue(amount) {
+    const n = String(amount || '').replace(',', '.').replace(/^R\s*/i, '');
+    return n;
+  }
+
+  function priceLabel(amount) {
+    return 'R' + moneyValue(amount);
+  }
+
   function parseItemAmount(text) {
     const raw = tidy(text);
-    let m = raw.match(/^(.+?)[,\s]+(?:R\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:rand|rands|r)?$/i);
-    if (!m) m = raw.match(/^(?:R\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:rand|rands)?[,\s]+(.+)$/i);
-    if (!m) return null;
-    if (/^\d/.test(m[1]) && m[2] && !/^\d/.test(m[2])) {
-      return { item: tidy(m[2]), amount: String(m[1]).replace(',', '.') };
+    const money = /(?:^|[,\s])R\s*\d/i.test(raw) || /\brands?\b/i.test(raw);
+    let item = '';
+    let amount = '';
+    let m = raw.match(/^(.+?)[,\s]+R\s*(\d+(?:[.,]\d{1,2})?)$/i)
+      || raw.match(/^(.+?)[,\s]+(\d+(?:[.,]\d{1,2})?)\s*rands?$/i)
+      || raw.match(/^R\s*(\d+(?:[.,]\d{1,2})?)\s+(.+)$/i)
+      || raw.match(/^(\d+(?:[.,]\d{1,2})?)\s*rands?\s+(.+)$/i);
+    if (m) {
+      if (/^\d/.test(m[1]) && /[A-Za-z]/.test(m[2])) {
+        amount = m[1];
+        item = m[2];
+      } else {
+        item = m[1];
+        amount = m[2];
+      }
+      item = tidy(item).replace(/,+$/, '');
+      if (!item || /^(read|rename|create|new|add row)/i.test(item)) return null;
+      return { item: tidyCase(item), amount: String(amount).replace(',', '.'), kind: 'money' };
     }
-    const item = tidy(m[1]).replace(/,+$/, '');
-    if (!item || /^(read|rename|create|new|add row)/i.test(item)) return null;
-    return { item: item, amount: String(m[2]).replace(',', '.') };
+    m = raw.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
+    if (m && !money) return { item: tidyCase(m[2]), amount: String(m[1]).replace(',', '.'), kind: 'qty' };
+    m = raw.match(/^(.+?)[,\s]+(\d+(?:[.,]\d+)?)$/);
+    if (m) {
+      item = tidy(m[1]).replace(/,+$/, '');
+      if (!item || /^(read|rename|create|new|add row)/i.test(item)) return null;
+      return { item: tidyCase(item), amount: String(m[2]).replace(',', '.'), kind: money ? 'money' : 'qty' };
+    }
+    return null;
   }
 
   function parseSheetCommand(text) {
@@ -161,12 +195,12 @@
     if (m) return { type: 'rename', name: tidy(m[1]), transcript: original };
 
     const pair = parseItemAmount(original);
-    if (pair) return { type: 'addRow', item: pair.item, amount: pair.amount, transcript: original };
+    if (pair) return { type: 'addRow', item: pair.item, amount: pair.amount, kind: pair.kind, transcript: original };
 
     if (/^(?:put|write|enter|type)\s+/i.test(t)) {
-      return { type: 'fillCell', value: t.replace(/^(?:put|write|enter|type)\s+/i, ''), transcript: original };
+      return { type: 'fillCell', value: tidyCase(t.replace(/^(?:put|write|enter|type)\s+/i, '')), transcript: original };
     }
-    return { type: 'fillCell', value: original, transcript: original };
+    return { type: 'fillCell', value: tidyCase(original), transcript: original };
   }
 
   function firstEmptyRow(sheet) {
@@ -178,25 +212,55 @@
     return rows.length;
   }
 
-  function columnsForPair(sheet) {
+  function columnsForPair(sheet, kind) {
     const header = (sheet && sheet.rows && sheet.rows[0]) || [];
     const hasHeader = header.some(looksLikeHeader);
     let itemCol = hasHeader ? headerIndex(header, /item|name|product|description|what|category|artikel|inkopie/i) : 0;
-    let amountCol = hasHeader ? headerIndex(header, /amount|price|cost|spent|rand|qty|quantity|planned/i) : 1;
     if (itemCol < 0) itemCol = 0;
-    if (amountCol < 0) amountCol = Math.min(1, Math.max(0, header.length - 1));
-    if (amountCol === itemCol) amountCol = itemCol + 1;
-    return { itemCol: itemCol, amountCol: amountCol, hasHeader: hasHeader };
+    let valueCol = -1;
+    let place = 'column';
+    if (kind === 'qty') {
+      valueCol = hasHeader ? headerIndex(header, /qty|quantity|aantal/i) : 1;
+    } else {
+      valueCol = hasHeader ? headerIndex(header, /amount|price|cost|spent|rand|planned|prys/i) : 1;
+    }
+    if (valueCol < 0 && kind === 'money') {
+      const notesCol = hasHeader ? headerIndex(header, /notes?|notas?/i) : -1;
+      if (notesCol >= 0) {
+        valueCol = notesCol;
+        place = 'notes';
+      } else {
+        place = 'newPrice';
+        valueCol = header.length;
+      }
+    }
+    if (valueCol < 0) valueCol = Math.min(1, Math.max(0, (header.length || 1) - 1));
+    if (valueCol === itemCol && place === 'column') valueCol = itemCol + 1;
+    return { itemCol: itemCol, amountCol: valueCol, hasHeader: hasHeader, place: place };
   }
 
-  function applySheetRow(sheetApi, sheet, item, amount) {
-    const cols = columnsForPair(sheet);
+  function applySheetRow(sheetApi, sheet, item, amount, kind) {
+    kind = kind || 'qty';
+    const cols = columnsForPair(sheet, kind);
+    if (cols.place === 'newPrice') {
+      sheetApi.addCol(sheet);
+      const headerRow = sheet.rows[0] || [];
+      if (cols.hasHeader || headerRow.some(looksLikeHeader)) {
+        sheetApi.setCell(sheet, 0, sheet.rows[0].length - 1, 'Price');
+        cols.amountCol = sheet.rows[0].length - 1;
+      } else {
+        cols.amountCol = sheet.rows[0].length - 1;
+      }
+    }
     let row = firstEmptyRow(sheet);
     if (row >= sheet.rows.length) sheetApi.addRow(sheet);
     sheetApi.ensureSize(sheet, row + 1, Math.max(cols.itemCol, cols.amountCol) + 1);
-    sheetApi.setCell(sheet, row, cols.itemCol, item);
-    sheetApi.setCell(sheet, row, cols.amountCol, amount);
-    return { row: row, itemCol: cols.itemCol, amountCol: cols.amountCol };
+    sheetApi.setCell(sheet, row, cols.itemCol, tidyCase(item));
+    const value = kind === 'money'
+      ? (cols.place === 'notes' || cols.place === 'newPrice' ? priceLabel(amount) : moneyValue(amount))
+      : String(amount);
+    sheetApi.setCell(sheet, row, cols.amountCol, value);
+    return { row: row, itemCol: cols.itemCol, amountCol: cols.amountCol, kind: kind, place: cols.place };
   }
 
   function parseNoteCommand(text) {
@@ -245,7 +309,7 @@
   const api = {
     parseYesNo, parseChoice, parsePlanCommand, matchEvents, scoreTitle,
     parseSheetCommand, parseItemAmount, parseNoteCommand, routeCalendarSpeech,
-    firstEmptyRow, columnsForPair, applySheetRow, looksLikeHeader
+    firstEmptyRow, columnsForPair, applySheetRow, looksLikeHeader, tidyCase, priceLabel
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.MishyCommands = api;

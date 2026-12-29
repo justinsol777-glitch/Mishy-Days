@@ -24,7 +24,7 @@ No account, server, or API key is required. The site is plain HTML, CSS, and Jav
 
 1. Open [Mishy Days](https://justinsol777-glitch.github.io/Mishy-Days/) in Safari on iPhone, or Chrome on Android.
 2. Choose the voice language if needed.
-3. Tap **Tap to talk**, or type the plan, then confirm the card. On iPhone, Tap to talk needs Safari; Chrome, in-app browsers, and some Home Screen installs should use the keyboard microphone instead.
+3. Tap **Tap to talk**, allow the microphone, speak, then tap **Stop**. The words appear on screen and go to the confirm card. Typing stays available if the microphone cannot be used.
 4. Save it in Mishy Days, then tap **Google** or **Apple** to put it on the phone calendar.
 5. Tap **Sheets** to open a budget, shopping list, meal plan, or an imported Excel file. Say “milk, 25 rand” to add a row.
 6. Tap **Notes** to speak a note or a shopping-list item, then tick items off with a large tap.
@@ -77,4 +77,4 @@ Parser, calendar, spreadsheet, voice, commands, repeats, notes, backup, and path
 node --test tests/*.test.js
 ```
 
-The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, repeating events, spoken plan changes, spreadsheet templates/import/export and voice rows, notes and lists, backup validation, voice recognition start/stop, language fallback, error recovery, unsupported-browser fallback, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.
+The suite covers English and Afrikaans speech parsing, Google Calendar links, `.ics` export, repeating events, spoken plan changes, spreadsheet templates/import/export and voice rows, notes and lists, backup validation, microphone start/stop, live transcription, recorder fallback, language fallback, error recovery, relative PWA paths, and a smoke test of the static app under `/Mishy-Days/`.

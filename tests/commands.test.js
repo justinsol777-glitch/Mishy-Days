@@ -57,13 +57,31 @@ describe('spreadsheet voice commands', () => {
   it('turns “milk, 25 rand” into an item and amount row', () => {
     const cmd = Commands.parseSheetCommand('milk, 25 rand');
     assert.equal(cmd.type, 'addRow');
-    assert.equal(cmd.item, 'milk');
+    assert.equal(cmd.item, 'Milk');
     assert.equal(cmd.amount, '25');
+    assert.equal(cmd.kind, 'money');
     const sheet = Sheets.createFromTemplate('blank').sheets[0];
     sheet.rows[0] = ['Item', 'Amount', '', ''];
-    const placed = Commands.applySheetRow(Sheets, sheet, cmd.item, cmd.amount);
-    assert.equal(sheet.rows[placed.row][0], 'milk');
+    const placed = Commands.applySheetRow(Sheets, sheet, cmd.item, cmd.amount, cmd.kind);
+    assert.equal(sheet.rows[placed.row][0], 'Milk');
     assert.equal(sheet.rows[placed.row][1], '25');
+  });
+
+  it('puts money in Notes as R25 on a shopping list, and quantities in Qty', () => {
+    const shop = Sheets.createFromTemplate('shopping').sheets[0];
+    const money = Commands.parseSheetCommand('milk, 25 rand');
+    const placed = Commands.applySheetRow(Sheets, shop, money.item, money.amount, money.kind);
+    assert.equal(shop.rows[placed.row][0], 'Milk');
+    assert.equal(shop.rows[placed.row][1], '');
+    assert.equal(shop.rows[placed.row][2], 'R25');
+    const qty = Commands.parseSheetCommand('2 eggs');
+    assert.equal(qty.kind, 'qty');
+    assert.equal(qty.item, 'Eggs');
+    const qtyPlaced = Commands.applySheetRow(Sheets, shop, qty.item, qty.amount, qty.kind);
+    assert.equal(shop.rows[qtyPlaced.row][0], 'Eggs');
+    assert.equal(shop.rows[qtyPlaced.row][1], '2');
+    assert.equal(Commands.parseSheetCommand('R25 bread').kind, 'money');
+    assert.equal(Commands.parseSheetCommand('hello mishy').value, 'Hello mishy');
   });
 
   it('recognises create, rename, read row, read totals, and cell fill', () => {

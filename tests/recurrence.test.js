@@ -54,6 +54,23 @@ describe('occurrence expansion and skips', () => {
     assert.equal(Repeat.expandEvent(skipped, '2026-12-21', '2026-12-29').map((e) => e.date).join(','), '2026-12-29');
   });
 
+  it('keeps the next yearly birthday in All Upcoming without flooding daily copies', () => {
+    const birthday = Repeat.normalizeEvent({
+      id: 'mom', title: "Mom's birthday", date: '2026-03-05', allDay: true, repeat: 'yearly'
+    });
+    const daily = Repeat.normalizeEvent({
+      id: 'pills', title: 'Tablets', date: '2026-12-20', allDay: true, repeat: 'daily'
+    });
+    const once = Repeat.normalizeEvent({
+      id: 'trip', title: 'Trip', date: '2027-06-01', allDay: true
+    });
+    const list = Repeat.listUpcoming([birthday, daily, once], '2026-12-20');
+    assert.equal(list.some((e) => e.title === "Mom's birthday" && e.date === '2027-03-05'), true);
+    assert.equal(list.filter((e) => e.title === 'Tablets').length, 7);
+    assert.equal(list.some((e) => e.title === 'Trip' && e.date === '2027-06-01'), true);
+    assert.equal(list.filter((e) => e.title === 'Tablets').length < 90, true);
+  });
+
   it('marks one occurrence done without finishing the series', () => {
     const done = Repeat.setOccurrenceDone(weekly, '2026-12-22', true);
     assert.equal(Repeat.occurrenceDone(done, '2026-12-22'), true);

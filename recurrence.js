@@ -115,6 +115,35 @@
     return list;
   }
 
+  function listUpcoming(events, fromYmd) {
+    const from = fromYmd;
+    const nearEnd = ymd(addDays(parseYmd(from), 13));
+    const dailyEnd = ymd(addDays(parseYmd(from), 6));
+    const farEnd = ymd(addDays(parseYmd(from), 400));
+    const out = [];
+    (events || []).forEach((raw) => {
+      const ev = normalizeEvent(raw);
+      if (!ev.date) return;
+      if (!ev.repeat) {
+        if (ev.date >= from && !isSkipped(ev, ev.date)) out.push(occurrenceFrom(ev, ev.date));
+        return;
+      }
+      const windowEnd = ev.repeat === 'daily' ? dailyEnd : nearEnd;
+      const near = expandEvent(ev, from, windowEnd);
+      near.forEach((occ) => out.push(occ));
+      if (!near.length) {
+        const later = expandEvent(ev, from, farEnd);
+        if (later[0]) out.push(later[0]);
+      }
+    });
+    out.sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+      return String(a.start || '').localeCompare(String(b.start || ''));
+    });
+    return out;
+  }
+
   function nextOccurrences(events, fromYmd, limit, horizonDays) {
     const start = parseYmd(fromYmd);
     const end = ymd(addDays(start, horizonDays == null ? 90 : horizonDays));
@@ -194,7 +223,7 @@
 
   const api = {
     FREQS, isRepeat, normalizeEvent, cloneEvent, matchesDate, expandEvent, expandEvents,
-    nextOccurrences, skipOccurrence, setOccurrenceDone, occurrenceDone, isSkipped,
+    nextOccurrences, listUpcoming, skipOccurrence, setOccurrenceDone, occurrenceDone, isSkipped,
     rruleFor, googleRecur, exdateLines, repeatLabel, spokenRepeat, parseYmd, ymd, addDays
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

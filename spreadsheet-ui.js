@@ -344,10 +344,11 @@
     const wb = ensureWorkbook();
     const sheet = S.activeSheet(wb);
     if (cmd.type === 'addRow') {
-      C.applySheetRow(S, sheet, cmd.item, cmd.amount);
+      C.applySheetRow(S, sheet, cmd.item, cmd.amount, cmd.kind);
       S.touch(wb); persist(); renderEditor();
-      $('sheetTranscript').textContent = 'Added ' + cmd.item + ', ' + cmd.amount;
-      speak('Added ' + cmd.item + ', ' + cmd.amount + '.');
+      const shown = cmd.kind === 'money' ? (cmd.item + ', R' + cmd.amount) : (cmd.amount + ' ' + cmd.item);
+      $('sheetTranscript').textContent = 'Added ' + shown;
+      speak('Added ' + shown + '.');
       return;
     }
     S.setCell(sheet, selected.r, selected.c, cmd.value);
@@ -366,17 +367,24 @@
   };
   const voiceEnv = window.MishyVoice ? MishyVoice.readEnvironment(window) : { hasSpeechRecognition: false };
   const voiceLimited = window.MishyVoice ? MishyVoice.shouldOfferImmediateFallback(voiceEnv) : true;
-  function setSheetListening(on) {
+  function setSheetListening(on, transcribing) {
     $('sheetMicBtn').classList.toggle('listening', on);
-    $('sheetMicLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk');
+    $('sheetMicBtn').classList.toggle('busy', Boolean(transcribing));
+    if (transcribing) $('sheetMicLabel').textContent = 'Writing it down…';
+    else $('sheetMicLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type' : 'Tap to talk');
     $('sheetStopBtn').classList.toggle('hidden', !on);
   }
-  const sheetVoice = window.MishyVoice ? MishyVoice.createController({
+  const sheetCapture = (window.MishyApp && MishyApp.micOptions) ? MishyApp.micOptions() : {
     SpeechRecognition: voiceEnv.SpeechRecognition || window.SpeechRecognition || window.webkitSpeechRecognition || null,
-    env: voiceEnv,
+    getUserMedia: voiceEnv.getUserMedia || null,
+    MediaRecorder: voiceEnv.MediaRecorder || window.MediaRecorder || null,
+    transcribeBlob: window.MishyTranscribe ? function (blob, lang, onProgress) { return MishyTranscribe.transcribeBlob(blob, lang, onProgress); } : null,
+    env: voiceEnv
+  };
+  const sheetVoice = window.MishyVoice ? MishyVoice.createController(Object.assign(sheetCapture, {
     placeholder: 'For example: “milk, 25 rand”',
     getLang: () => (document.getElementById('langSel') && document.getElementById('langSel').value) || 'en-ZA',
-    onState: (state) => setSheetListening(state.listening),
+    onState: (state) => setSheetListening(state.listening, state.transcribing),
     onTranscript: (info) => {
       $('sheetTranscript').textContent = info.text;
       $('sheetTranscript').classList.toggle('interim', Boolean(info.interim));
@@ -384,7 +392,7 @@
     onFinal: (text) => { if (text) handleSheetSpeech(text); },
     onNote: (msg) => sheetVoiceNote(msg || ''),
     onNeedKeyboard: () => { try { $('sheetTypeInput').focus(); } catch (e) {} }
-  }) : null;
+  })) : null;
   if (window.MishyApp && MishyApp.registerVoice) MishyApp.registerVoice(sheetVoice);
 
   function onSheetMic() {

@@ -118,17 +118,24 @@
   };
   const voiceEnv = window.MishyVoice ? MishyVoice.readEnvironment(window) : { hasSpeechRecognition: false };
   const voiceLimited = window.MishyVoice ? MishyVoice.shouldOfferImmediateFallback(voiceEnv) : true;
-  function setNotesListening(on) {
+  function setNotesListening(on, transcribing) {
     $('notesMicBtn').classList.toggle('listening', on);
-    $('notesMicLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type or dictate' : 'Tap to talk');
+    $('notesMicBtn').classList.toggle('busy', Boolean(transcribing));
+    if (transcribing) $('notesMicLabel').textContent = 'Writing it down…';
+    else $('notesMicLabel').textContent = on ? 'Listening… speak now' : (voiceLimited ? 'Tap to type' : 'Tap to talk');
     $('notesStopBtn').classList.toggle('hidden', !on);
   }
-  const notesVoice = window.MishyVoice ? MishyVoice.createController({
+  const notesCapture = (window.MishyApp && MishyApp.micOptions) ? MishyApp.micOptions() : {
     SpeechRecognition: voiceEnv.SpeechRecognition || window.SpeechRecognition || window.webkitSpeechRecognition || null,
-    env: voiceEnv,
+    getUserMedia: voiceEnv.getUserMedia || null,
+    MediaRecorder: voiceEnv.MediaRecorder || window.MediaRecorder || null,
+    transcribeBlob: window.MishyTranscribe ? function (blob, lang, onProgress) { return MishyTranscribe.transcribeBlob(blob, lang, onProgress); } : null,
+    env: voiceEnv
+  };
+  const notesVoice = window.MishyVoice ? MishyVoice.createController(Object.assign(notesCapture, {
     placeholder: 'For example: “Add milk to the shopping list”',
     getLang: () => (document.getElementById('langSel') && document.getElementById('langSel').value) || 'en-ZA',
-    onState: (state) => setNotesListening(state.listening),
+    onState: (state) => setNotesListening(state.listening, state.transcribing),
     onTranscript: (info) => {
       $('notesTranscript').textContent = info.text;
       $('notesTranscript').classList.toggle('interim', Boolean(info.interim));
@@ -136,7 +143,7 @@
     onFinal: (text) => { if (text) handleNotesSpeech(text); },
     onNote: (msg) => notesVoiceNote(msg || ''),
     onNeedKeyboard: () => { try { $('notesTypeInput').focus(); } catch (e) {} }
-  }) : null;
+  })) : null;
   if (window.MishyApp && MishyApp.registerVoice) MishyApp.registerVoice(notesVoice);
 
   function onNotesMic() {

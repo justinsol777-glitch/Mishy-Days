@@ -77,6 +77,7 @@ describe('static app under /Mishy-Days/', () => {
       PREFIX + '/styles.css',
       PREFIX + '/app.js',
       PREFIX + '/voice.js',
+      PREFIX + '/transcribe.js',
       PREFIX + '/parser.js',
       PREFIX + '/calendar.js',
       PREFIX + '/spreadsheet.js',
